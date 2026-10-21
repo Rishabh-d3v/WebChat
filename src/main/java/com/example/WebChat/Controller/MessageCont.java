@@ -91,11 +91,15 @@ public class MessageCont {
 
 
 @MessageMapping("/message/{roomid}")
-public void groupMessage(@Payload RoomEvent roomEvent , @DestinationVariable String roomid) throws JsonProcessingException {
+public void groupMessage(@Payload RoomEvent roomEvent , @DestinationVariable String roomid) throws JsonProcessingException, InterruptedException {
     log.info("room_id: {} with message {}", roomid, roomEvent.toString());
     if (roomEvent.getType() == MessageType.PASS) {
         log.info("calling ot methods ============>");
         synchronized (roomLock.roomlock(roomid)){
+            log.info("before ot roomevent {}",roomEvent);
+            ot.OT(roomEvent,roomid);
+            log.info("after ot roomevent {}",roomEvent);
+//            Thread.sleep(5000);
             ChangedText applied = objectMapper.treeToValue(roomEvent.getPayload(), ChangedText.class);
             simpMessagingTemplate.convertAndSend("/topic/group/" + roomid, roomEvent);
             shiftCarets(roomid, roomEvent.getUsername(), applied);
@@ -182,5 +186,4 @@ public void groupMessage(@Payload RoomEvent roomEvent , @DestinationVariable Str
         simpMessagingTemplate.convertAndSendToUser(
                 messageCont.getReceiverName(), "/queue/private", messageCont );
     }
-
 }
