@@ -20,6 +20,7 @@ import org.springframework.messaging.handler.annotation.*;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.socket.BinaryMessage;
 import org.springframework.web.socket.messaging.SessionSubscribeEvent;
 
 import java.awt.*;
@@ -48,47 +49,6 @@ public class MessageCont {
     private final ObjectMapper objectMapper;
     private final ConcurrentHashMap<String, List<ChangedText>> history=new ConcurrentHashMap<>();
     private final RoomLock roomLock;
-
-//    @MessageMapping("/message/{roomid}")
-//    public void groupMessage(@Payload RoomEvent roomEvent , @DestinationVariable String roomid) throws InterruptedException, JsonProcessingException {
-//        log.info("room_id: {} with message {}", roomid, roomEvent.toString());
-////        if(dto.getUsername().equals("rishabh")){
-////            Thread.sleep(500);
-////        }
-//        if (roomEvent.getType() == MessageType.PASS) {
-//            ChangedText text = objectMapper.treeToValue(roomEvent.getPayload(), ChangedText.class);
-//            int v = text.getVersion();
-//            version.computeIfPresent(roomid, (room, docsVersion) -> {
-//
-////                if (text.getVersion()==version.get(roomid).getVersion()){
-//
-////                }
-//                log.info("received text {}",text);
-//                StringBuilder updatedText = new StringBuilder(docsVersion.getDocs());
-//                log.info("updated text0 {}",updatedText);
-//                updatedText.delete(text.getStart(),text.getStart()+text.getDelete_count());
-//                log.info("updated text {}",updatedText);
-//                updatedText.insert(text.getStart(), text.getNewText());
-//                log.info("updated text2 {}",updatedText);
-//                docsVersion.setDocs(String.valueOf(updatedText));
-//                docsVersion.setVersion(docsVersion.getVersion() + 1);
-//                text.setVersion(text.getVersion()+1);
-//                roomEvent.setPayload(objectMapper.valueToTree(text));
-//                log.info("updated roomEvent {}",roomEvent);
-//                return docsVersion;
-//            });
-//
-//            version.computeIfAbsent(roomid, room ->
-////                    prevUserstart=text.getStart();
-//                    new DocsVersion(v, text.getNewText())
-//            );
-//        }
-//        simpMessagingTemplate.convertAndSend("/topic/group/" + roomid, roomEvent);
-////        if (dto.getType()== MessageType.CHAT){
-////            chatHandler.save(dto);
-////        }
-//    }
-
 
 @MessageMapping("/message/{roomid}")
 public void groupMessage(@Payload RoomEvent roomEvent , @DestinationVariable String roomid) throws JsonProcessingException, InterruptedException {
@@ -143,16 +103,12 @@ public void groupMessage(@Payload RoomEvent roomEvent , @DestinationVariable Str
         String Destination=accessor.getDestination();
         assert Destination != null;
         String room=Destination.substring("/topic/group/".length());
-//        log.info("Session subscribe event {} {}",event,room);
-//        log.info("Session accessor event {}",accessor.getDestination());
         if (Objects.requireNonNull(accessor.getDestination()).startsWith("/topic/group/")) {
             String username=Objects.requireNonNull(accessor.getUser().getName());
             CaretPosition caretPosition=new CaretPosition(0,0);
             OnlineUsers onlineUsers=new OnlineUsers(username, States.SUBSCRIBE,room,accessor.getSessionId(), MessageType.TRACKING,caretPosition);
             map.computeIfAbsent(room, roomid->
                     new ConcurrentHashMap<>()).put(username,onlineUsers);
-//            log.info("Session accessor event2 {}",username);
-//            log.info("Online Users {}",map);
             template.convertAndSend("/topic/group/"+room, map.get(room));
         }
     }
@@ -185,5 +141,12 @@ public void groupMessage(@Payload RoomEvent roomEvent , @DestinationVariable Str
         log.info("sendername is ==>{}",senderName);
         simpMessagingTemplate.convertAndSendToUser(
                 messageCont.getReceiverName(), "/queue/private", messageCont );
+    }
+
+    @MessageMapping("/edit/{roomId}")
+    public void textHandler(@Payload CrdtDto message,@DestinationVariable  String roomId, Principal principal){
+    log.info("RoomId {}",roomId);
+    log.info("binary message is ==>{}",message);
+    simpMessagingTemplate.convertAndSend("/topic/yjs/"+roomId,message);
     }
 }

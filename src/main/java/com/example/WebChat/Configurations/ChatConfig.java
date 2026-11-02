@@ -45,8 +45,8 @@ public class ChatConfig implements WebSocketMessageBrokerConfigurer {
     }
     @Override
     public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
-        registration.setMessageSizeLimit(1024);
-        registration.setSendBufferSizeLimit(2*1024);
+        registration.setMessageSizeLimit(40000*1024);
+        registration.setSendBufferSizeLimit(400*1024*1024);
         registration.setSendTimeLimit(10000);
     }
 

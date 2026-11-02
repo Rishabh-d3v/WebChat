@@ -3,6 +3,8 @@ package com.example.WebChat.Security;
 import com.example.WebChat.Repository.UserRepo;
 import com.example.WebChat.Service.JwtClaims;
 import com.example.WebChat.Service.MyUserDtails;
+import lombok.AllArgsConstructor;
+import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.Message;
@@ -22,16 +24,15 @@ import java.util.Objects;
 
 @Slf4j
 @Component
+@AllArgsConstructor
 public class MyChannel_Interceptor implements ChannelInterceptor {
 
-    @Autowired
-    private JwtClaims jwtClaims;
+    private final JwtClaims jwtClaims;
 
-    @Autowired
-    private MyUserDtails details;
+    private final MyUserDtails details;
 
     @Override
-    public Message<?> preSend(Message<?> message, MessageChannel channel) {
+    public Message<?> preSend(@NonNull Message<?> message, @NonNull MessageChannel channel) {
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message,StompHeaderAccessor.class);
         assert accessor != null;
         log.info("message= {}",accessor.getMessage());
