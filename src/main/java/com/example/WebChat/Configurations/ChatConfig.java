@@ -2,6 +2,7 @@ package com.example.WebChat.Configurations;
 import com.example.WebChat.Security.MyChannel_Interceptor;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
@@ -9,6 +10,7 @@ import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBr
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketTransportRegistration;
+import org.springframework.web.socket.server.standard.ServletServerContainerFactoryBean;
 
 @Slf4j
 @Configuration
@@ -37,17 +39,24 @@ public class ChatConfig implements WebSocketMessageBrokerConfigurer {
        registration.interceptors(MyChannel_Interceptor);
        log.info("my ",MyChannel_Interceptor.toString());
 //        By default, 16 threads are used
-        registration.taskExecutor().corePoolSize(4).maxPoolSize(10).queueCapacity(10);
+        registration.taskExecutor().corePoolSize(10).maxPoolSize(15).queueCapacity(10);
     }
     @Override
     public void configureClientOutboundChannel(ChannelRegistration registration) {
-        registration.taskExecutor().corePoolSize(4).maxPoolSize(10).queueCapacity(10);
+        registration.taskExecutor().corePoolSize(10).maxPoolSize(15).queueCapacity(10);
     }
     @Override
     public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
-        registration.setMessageSizeLimit(40000*1024);
-        registration.setSendBufferSizeLimit(400*1024*1024);
+        registration.setMessageSizeLimit(40*1024*1024);
+        registration.setSendBufferSizeLimit(40*1024*1024);
         registration.setSendTimeLimit(10000);
+    }
+    @Bean
+    public ServletServerContainerFactoryBean getServletServerContainerFactoryBean() {
+        ServletServerContainerFactoryBean container = new ServletServerContainerFactoryBean();
+        container.setMaxTextMessageBufferSize(10*1024*1024);
+        container.setMaxBinaryMessageBufferSize(10*1024*1024);
+        return container;
     }
 
 }

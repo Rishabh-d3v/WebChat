@@ -3,7 +3,7 @@ package com.example.WebChat.Dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 
-import java.util.List;
+import com.fasterxml.jackson.databind.JsonNode;
 
 @Setter
 @Getter
@@ -16,7 +16,7 @@ public class CrdtDto {
     String type;
 
     @JsonProperty("data")
-    List<Integer> data;
+    JsonNode data;
 
     @JsonProperty("clientId")
     String ClientId;
