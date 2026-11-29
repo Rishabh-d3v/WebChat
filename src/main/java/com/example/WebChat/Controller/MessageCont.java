@@ -51,7 +51,7 @@ public class MessageCont {
     private final RoomLock roomLock;
 
 @MessageMapping("/message/{roomid}")
-public void groupMessage(@Payload RoomEvent roomEvent , @DestinationVariable String roomid) throws JsonProcessingException, InterruptedException {
+public void groupMessage(@Payload RoomEvent roomEvent , @DestinationVariable String roomid, Principal principal) throws JsonProcessingException, InterruptedException {
     log.info("room_id: {} with message {}", roomid, roomEvent.toString());
     if (roomEvent.getType() == MessageType.PASS) {
         log.info("calling ot methods ============>");
@@ -68,6 +68,11 @@ public void groupMessage(@Payload RoomEvent roomEvent , @DestinationVariable Str
     }
     else {
         simpMessagingTemplate.convertAndSend("/topic/group/" + roomid, roomEvent);
+        if (roomEvent.getType() == MessageType.CHAT && roomEvent.getPayload() != null) {
+            // store group chat messages so the AI assistant (RAG) can read them later
+            String sender = principal != null ? principal.getName() : roomEvent.getUsername();
+            chatHandler.saveGroupMessage(roomid, sender, roomEvent.getPayload().path("content").asText(""));
+        }
     }
 }
     public void shiftCarets(String roomId, String author, ChangedText op) {

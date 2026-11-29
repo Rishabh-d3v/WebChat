@@ -5,6 +5,9 @@ import com.example.WebChat.CustomException.BadCredential;
 import com.example.WebChat.Dto.FileDto;
 import com.example.WebChat.Dto.GroupDto;
 import com.example.WebChat.Dto.PrivateChatDto;
+import com.example.WebChat.Dto.RagRequest;
+import com.example.WebChat.Dto.RagResponse;
+import com.example.WebChat.Rag.RagService;
 import com.example.WebChat.Entity.PrivateChat;
 import com.example.WebChat.Entity.Project_data;
 import com.example.WebChat.Entity.Users;
@@ -47,6 +50,7 @@ public class RestC {
     private final FileHandling fileHandling;
     private final CycleService cycleService;
     private final ProjectHandler projectHandler;
+    private final RagService ragService;
 
     @PostMapping("/register")
     public String Register(@RequestBody Users user) {
@@ -109,9 +113,22 @@ public class RestC {
         return fileHandling.retriveFile(filename);
     }
 
-//    @PutMapping("/updateDocs")
-//    public Project_data saveDocs(@RequestBody GroupDto dto) throws InterruptedException {
-//        return projectHandler.update(dto);
-//    }
+    @PutMapping("/updateDocs")
+    public Project_data saveDocs(@RequestBody GroupDto dto) throws InterruptedException {
+        return projectHandler.update(dto);
+    }
+
+    /**
+     * AI assistant (RAG): reads a private chat, group chat, OT document or CRDT document and
+     * answers a question about it, summarizes it, or drafts a reply.
+     * Body: { "source": "PRIVATE|GROUP|OT|CRDT", "targetId": "...", "mode": "ASK|SUMMARIZE|REPLY",
+     *         "query": "...", "context": "<CRDT text only>" }
+     */
+    @PostMapping("/rag/query")
+    public ResponseEntity<RagResponse> ragQuery(@RequestBody RagRequest request, Principal principal) {
+        logger.info("RAG request from {}: source={} target={} mode={}",
+                principal.getName(), request.getSource(), request.getTargetId(), request.getMode());
+        return ResponseEntity.ok(ragService.answer(request, principal.getName()));
+    }
 
 }

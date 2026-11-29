@@ -96,4 +96,10 @@ public class Perform_OT {
             return docsVersion;
         });
     }
+
+    /** Current in-memory text of a room's OT document, or null if the room has no live document. */
+    public String currentDocument(String roomid) {
+        DocsVersion docs = version.get(roomid);
+        return docs == null ? null : docs.getDocs();
+    }
 }

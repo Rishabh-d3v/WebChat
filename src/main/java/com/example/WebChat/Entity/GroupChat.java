@@ -11,6 +11,7 @@ import java.util.Date;
 @NoArgsConstructor
 @Builder
 @AllArgsConstructor
+@Getter
 public class GroupChat {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
@@ -24,6 +25,7 @@ public class GroupChat {
     @JoinColumn(name = "user_id")
     private Users users;
 
+    @Column(columnDefinition = "TEXT")
     private String message;
 
     private LocalDateTime created_at;
