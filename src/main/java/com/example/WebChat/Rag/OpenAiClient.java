@@ -14,13 +14,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 import java.util.*;
 
-/**
- * HTTP client for OpenAI-style Chat Completions (POST {base-url}/chat/completions), built on RestClient.
- * Works with OpenAI, Google Gemini's OpenAI-compatible endpoint, Groq, OpenRouter, Ollama, ...
- *
- * Reliability: each attempt has a short read timeout; when a model is overloaded (503), rate limited (429),
- * failing (5xx) or too slow, the next model in {@code openai.fallback-models} is tried, all within an overall deadline.
- */
+
 @Slf4j
 @Component
 @ConditionalOnProperty(name = "llm.provider", havingValue = "openai", matchIfMissing = true)
@@ -36,12 +30,12 @@ public class OpenAiClient implements LlmClient {
     private final List<String> models;
     private final int maxTokens;
 
-    public OpenAiClient(@Value("${openai.base-url:https://api.openai.com/v1}") String baseUrl,
-                        @Value("${openai.api-key:}") String apiKey,
-                        @Value("${openai.model:gpt-4.1-mini}") String model,
-                        @Value("${openai.fallback-models:}") String fallbackModels,
-                        @Value("${openai.max-tokens:4000}") int maxTokens,
-                        @Value("${openai.timeout-seconds:40}") int timeoutSeconds) {
+    public OpenAiClient(@Value("${llm.openai.base-url:https://api.openai.com/v1}") String baseUrl,
+                        @Value("${llm.openai.api-key:}") String apiKey,
+                        @Value("${llm.openai.model:gpt-4.1-mini}") String model,
+                        @Value("${llm.openai.fallback-models:}") String fallbackModels,
+                        @Value("${llm.openai.max-tokens:4000}") int maxTokens,
+                        @Value("${llm.openai.timeout-seconds:40}") int timeoutSeconds) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(10_000);
         factory.setReadTimeout(timeoutSeconds * 1000);
@@ -76,7 +70,7 @@ public class OpenAiClient implements LlmClient {
     @Override
     public String complete(String systemPrompt, String userMessage) {
         if (apiKey == null || apiKey.isBlank()) {
-            throw new ChatServiceException("AI assistant is not configured: set the OPENAI_API_KEY environment variable on the backend");
+            throw new ChatServiceException("AI assistant is not configured: set llm.openai.api-key in application.properties");
         }
 
         long start = System.currentTimeMillis();
@@ -141,7 +135,9 @@ public class OpenAiClient implements LlmClient {
                 case 408, 500, 502, 503, 504 -> throw new RetryableException("the model is overloaded", retryAfterMs(e));
                 case 404 -> throw new RetryableException("model '" + model + "' is not available for this key", 0);
                 case 401, 403 -> throw new ChatServiceException("AI request failed: the API key was rejected");
-                case 400 -> throw new ChatServiceException("AI request failed: the request was invalid");
+                case 400 -> throw new ChatServiceException(e.getResponseBodyAsString().toLowerCase(Locale.ROOT).contains("api key")
+                        ? "AI request failed: the API key was rejected"
+                        : "AI request failed: the request was invalid");
                 default -> throw new ChatServiceException("AI request failed: unexpected error " + status);
             }
         } catch (RestClientException e) {

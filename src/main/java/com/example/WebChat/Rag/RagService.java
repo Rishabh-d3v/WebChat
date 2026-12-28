@@ -22,18 +22,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-/**
- * Retrieval-augmented answers over private chats, group chats, the OT document and the CRDT document.
- * Loads the source, splits it into chunks, picks the relevant ones and asks Claude.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class RagService {
 
-    /** How many recent messages to load from a chat. */
     private static final int MAX_MESSAGES = 1000;
-    /** Character budget for the retrieved context sent to the model (~20k tokens). */
     private static final int CONTEXT_BUDGET_CHARS = 80_000;
     private static final int TOP_K = 8;
     private static final int MAX_QUERY_CHARS = 2_000;
@@ -144,7 +138,6 @@ public class RagService {
         return new Loaded("CRDT document" + name, Retriever.chunkDocument(context, 1500, 200), false);
     }
 
-    // -------------------------------------------------------------- selection
 
     private List<Retriever.Chunk> select(List<Retriever.Chunk> all, RagRequest.Mode mode, String query,
                                          boolean conversation) {
@@ -176,7 +169,6 @@ public class RagService {
         return result;
     }
 
-    // ---------------------------------------------------------------- prompts
 
     private static String systemPrompt(Loaded loaded, RagRequest.Mode mode, String username) {
         String base = """
@@ -233,7 +225,6 @@ public class RagService {
         return sb.toString();
     }
 
-    // ---------------------------------------------------------------- helpers
 
     private static String line(String time, String user, String text) {
         String t = text == null ? "" : text.replace("\r", "").replace("\n", " ");

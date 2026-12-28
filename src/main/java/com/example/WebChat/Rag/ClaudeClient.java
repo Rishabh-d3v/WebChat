@@ -16,9 +16,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Thin HTTP client for the Anthropic Messages API (POST /v1/messages), built on Spring's RestClient.
- */
 @Slf4j
 @Component
 @ConditionalOnProperty(name = "llm.provider", havingValue = "anthropic")
@@ -57,7 +54,6 @@ public class ClaudeClient implements LlmClient {
         return model;
     }
 
-    /** Sends one system prompt + one user message and returns the model's text answer. */
     @Override
     public String complete(String systemPrompt, String userMessage) {
         if (apiKey == null || apiKey.isBlank()) {
